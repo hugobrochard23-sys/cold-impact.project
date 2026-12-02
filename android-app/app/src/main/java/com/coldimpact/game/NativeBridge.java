@@ -42,6 +42,7 @@ public class NativeBridge {
     private final Activity act;
     private final WebView web;
     private final String rewardedUnit, interstitialUnit;
+    private volatile String rErr = "attente", iErr = "attente";   // v459 : derniere reponse d'AdMob (diagnostic : code d'erreur affiche dans le jeu)
     private RewardedAd rewarded;
     private InterstitialAd interstitial;
     private boolean loadingR, loadingI, adsReady, jsReady;
@@ -91,17 +92,19 @@ public class NativeBridge {
     private void loadRewarded() {
         if (!adsReady || loadingR || rewarded != null) return; if (inFlight) { pendingR = true; return; } loadingR = true;
         RewardedAd.load(act, rewardedUnit, new AdRequest.Builder().build(), new RewardedAdLoadCallback() {
-            @Override public void onAdLoaded(RewardedAd ad) { rewarded = ad; loadingR = false; }
-            @Override public void onAdFailedToLoad(LoadAdError e) { rewarded = null; loadingR = false; }
+            @Override public void onAdLoaded(RewardedAd ad) { rewarded = ad; loadingR = false; rErr = "ok"; }
+            @Override public void onAdFailedToLoad(LoadAdError e) { rewarded = null; loadingR = false; rErr = e.getCode() + ""; web.postDelayed(() -> loadRewarded(), 45000); }
         });
     }
     private void loadInterstitial() {
         if (!adsReady || loadingI || interstitial != null) return; if (inFlight) { pendingI = true; return; } loadingI = true;
         InterstitialAd.load(act, interstitialUnit, new AdRequest.Builder().build(), new InterstitialAdLoadCallback() {
-            @Override public void onAdLoaded(InterstitialAd ad) { interstitial = ad; loadingI = false; }
-            @Override public void onAdFailedToLoad(LoadAdError e) { interstitial = null; loadingI = false; }
+            @Override public void onAdLoaded(InterstitialAd ad) { interstitial = ad; loadingI = false; iErr = "ok"; }
+            @Override public void onAdFailedToLoad(LoadAdError e) { interstitial = null; loadingI = false; iErr = e.getCode() + ""; web.postDelayed(() -> loadInterstitial(), 45000); }
         });
     }
+    /** v459 : etat des pubs pour le diagnostic (R = recompensee, I = interstitielle : ok / code d'erreur AdMob : 3 = pas de pub disponible) */
+    @JavascriptInterface public String adInfo() { return "R" + rErr + " I" + iErr + (adsReady ? "" : " SDK?"); }
     private void result(String id, String st) { js("window.__nat&&window.__nat('" + id + "','" + st + "')"); }
 
     @JavascriptInterface public void showRewarded(final String id) {

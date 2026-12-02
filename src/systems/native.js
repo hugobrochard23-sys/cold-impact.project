@@ -18,7 +18,7 @@
   A.rewarded = function (grant, seconds, purpose, label) {
     const g = this.game; if (this.nBusy) return; const id = 'r' + (++seq);
     guard(this, () => { this.duck(true);
-      cbs[id] = (st) => { this.nBusy = false; this.duck(false); if (st === 'rewarded') { this.lastAd = this.now(); this.sinceAd = 0; if (grant) grant(); } else { if (st === 'failed') toast('PUB INDISPONIBLE, REESSAIE'); if (purpose === 'revive' && g.state === 'REVIVE') g.finishEndless(); } };
+      cbs[id] = (st) => { this.nBusy = false; this.duck(false); if (st === 'rewarded') { this.lastAd = this.now(); this.sinceAd = 0; if (grant) grant(); } else { if (st === 'failed') toast('PUB INDISPONIBLE ' + (B.adInfo ? B.adInfo() : '') + ', REESSAIE'); if (purpose === 'revive' && g.state === 'REVIVE') g.finishEndless(); } };
       B.showRewarded(id); });
   };
   const _open = A.open;
