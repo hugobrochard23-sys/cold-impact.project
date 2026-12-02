@@ -45,10 +45,10 @@
     const geo = m.geometry, pos = geo.attributes.position; if (!pos || Array.isArray(m.material) || geo.groups.length > 1 || geo.morphAttributes.position) return false;
     const idx = geo.index ? geo.index.array : null, nT = (idx ? idx.length : pos.count) / 3, cells = new Map(), P = pos.array, isz = pos.itemSize;
     if (pos.isInterleavedBufferAttribute) return false;
-    if (!geo.boundingBox) geo.computeBoundingBox(); const cs = cellOf(geo.boundingBox), WB = wBand(m);
+    if (!geo.boundingBox) geo.computeBoundingBox(); const BIG = nT > 200000, bw = Math.max(geo.boundingBox.max.x - geo.boundingBox.min.x, geo.boundingBox.max.z - geo.boundingBox.min.z), cs = BIG ? Math.max(CELL, bw / 6 + 1) : cellOf(geo.boundingBox), WB = wBand(m);   // v458 : le sol (250 000 triangles, jamais decoupe : frustumCulled=false) est decoupe en cases plus fines : seules les cases dans le champ sont dessinees
     for (let t = 0; t < nT; t++) { let x = 0, y = 0, z = 0; for (let k = 0; k < 3; k++) { const v = idx ? idx[t * 3 + k] : t * 3 + k; x += P[v * isz]; y += P[v * isz + 1]; z += P[v * isz + 2]; }
       const key = WB ? WB(_v.set(x / 3, y / 3, z / 3)) : Math.floor(x / 3 / cs) + ',' + Math.floor(z / 3 / cs); let c = cells.get(key); if (!c) cells.set(key, c = []); c.push(t); }
-    if (cells.size < 2 || cells.size > (WB ? 60 : MAXC)) return false;
+    if (cells.size < 2 || cells.size > (WB ? 60 : BIG ? 64 : MAXC)) return false;
     const names = Object.keys(geo.attributes);
     for (const [key, tris] of cells) {
       const remap = new Map(), vs = []; const ni = new (pos.count > 65535 ? Uint32Array : Uint16Array)(tris.length * 3); let o = 0;
