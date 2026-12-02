@@ -77,6 +77,7 @@
       // tuyere
       const BELL = [[0.088, z0 - 0.13], [0.08, z0 - 0.09], [0.066, z0 - 0.04], [0.06, z0 + 0.01]];
       put(g, lathe(BELL, 18), '#5a5f68'); put(g, lathe(BELL.map((q) => [q[0] - 0.008, q[1]]).reverse(), 18), '#07090c');
+      put(g, cylZ(0.064, 0.064, 0.05, 18), '#07090c', { p: [0, 0, z0 + 0.03] });   // v457 : le fond de la tuyere est ferme (avant : on voyait le sol a travers le reacteur vide)
       // ailerons de queue (4, alternes jaune / bleu)
       for (let k = 0; k < 4; k++) { const f = new T3.Group(); f.rotation.z = k * Math.PI / 2 + Math.PI / 4; g.add(f); put(g, fin([[z0 + 0.22, r0 * 0.8], [z0 + 0.02, r0 * 0.6], [z0 - 0.06, r0 + 0.17], [z0 + 0.08, r0 + 0.18]], 0.022), k % 2 ? BL : YE, { parent: f }); }
       const tips = [];

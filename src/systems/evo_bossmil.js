@@ -15,7 +15,7 @@
     5: { k: 'spg', tint: 4, sc: 5.2, rot: Math.PI, keep: 'head', zf: -1.7 },
     6: { k: 'gunship', tint: 5, sc: 10, em: 0.3, rot: Math.PI, lanterns: true },
     7: { k: 'quad', tint: 0, sc: 26, em: 0.2, rot: Math.PI, fly: true },
-    8: { k: 'train', tint: 0, sc: 7.5, em: 0.12, rot: 0, cars: 2, ground: true },
+    8: { k: 'train', tint: 4, sc: 7.5, em: 0.3, rot: 0, cars: 2, ground: true, halo: ['#ff3a2a', 7] },   // v457 : livree bleu nuit sur le desert orange + halo rouge : on le repere de loin
   };
   const _a = new V(), _q = new T3.Quaternion();
   const glow = (size, col) => { if (EVO.boss2Kit) { const s = EVO.boss2Kit.glow(size, col); return s; } return new T3.Object3D(); };
@@ -48,6 +48,7 @@
       if (lv === 8) B.hw = Math.max(B.hw, 24);   // v452 : le train blinde barre toute la voie (et ses abords)   // niveaux a voie : l'engin barre toute l'arene / tout le tunnel
       // reacteurs (croiseur spatial)
       if (C.jets) for (const x of [-0.9, 0, 0.9]) { const gw = glow(5.5, C.jets); gw.position.set(x, -1.2, sz.z / 2 + 0.6); cars[0].holder.add(gw); }
+      if (C.halo) for (const c of cars) { const gw = glow(C.halo[1], C.halo[0]); gw.position.set(0, sz.y * 0.6, 0); c.holder.add(gw); }
       // lanternes rouges suspendues (forteresse volante de la fete)
       if (C.lanterns) { const lm = new T3.MeshBasicMaterial({ color: '#ff3a24', fog: false }), gm = new T3.MeshBasicMaterial({ color: '#ffd04a', fog: false }), cm = new T3.LineBasicMaterial({ color: '#2a1a14' });
         for (let k = 0; k < 8; k++) { const x = (k % 4 - 1.5) * sz.x * 0.28, z = (k < 4 ? -0.22 : 0.18) * sz.z, h = 0.9 + (k % 3) * 0.35, y0 = -sz.y * 0.32;

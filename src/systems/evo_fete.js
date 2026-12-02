@@ -20,7 +20,7 @@
   // ============================== LA FUSEE DE FEU D'ARTIFICE, le carburant, les pieces ==============================
   for (let i = 0; i < 4; i++) CC.Skins.byId['evoF' + i] = { id: 'evoF' + i, name: 'evoF' + i, short: 'evoF' + i, tier: 'base', price: 0, tierLabel: '', c: { body: '#d42a22', nose: '#e8b84a', tip: '#f6d77a', band: '#1e1a1c', fin: '#a81a16', nozzle: '#3a2a20' }, flame: ['#ffd27a', '#ffc04a', '#ff8a4a', '#ffe08a'][i], build: 'feu', stage: i, dims: { r: 0.1, len: 1, noseLen: 0.3, noseR: 0.02, fins: 0, finH: 0.2, finW: 0.02, finPos: -0.33, scale: 1 }, parts: [] };
   { const _ob = EVO.ownBody; EVO.ownBody = () => _ob() || isS6(); }
-  { const _as = EVO.applySkin; EVO.applySkin = (g) => { if (!isS6()) return _as(g); const r = EVO.rocket(EVO.save(g).rk); g.rocket.setSkin(CC.Skins.get('evoF' + r.tier)); EVO.attachParts(g); }; }
+  { const _as = EVO.applySkin; EVO.applySkin = (g) => { if (!isS6()) return _as(g); const r = EVO.rocket(EVO.save(g).rk); g.rocket.setSkin(CC.Skins.get('evoF' + r.tier)); EVO.attachParts(g); EVO.dimRocket(g); }; }
   { const RK6 = ['FUSEE DE PAPIER', 'FUSEE A BOUQUET', 'COMETE LAQUEE', 'GRAND BOUQUET'], _rk = EVO.rocket; EVO.rocket = (n) => { const r = _rk(n); if (isS6()) r.name = RK6[r.tier]; return r; }; }
   // la fusee de depart s'eteint dans la foret, chaque palier donne un gros bond (le grand bouquet finit le niveau) ; les portes torii et les lanternes rechargent un peu
   EVO.fuel6 = (rk, la) => 28 + 1.6 * rk + 1.2 * la + [0, 16, 48, 115][Math.min(3, Math.floor(rk / 5))];
@@ -102,9 +102,7 @@
   let SHT = null; const shadowTex = () => { if (SHT) return SHT; const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), gr = x.createRadialGradient(32, 32, 4, 32, 32, 31); gr.addColorStop(0, 'rgba(0,0,0,0.55)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = gr; x.fillRect(0, 0, 64, 64); SHT = new T3.CanvasTexture(c); return SHT; };
   const lumpGeo = (sx, sy, sz, seed, det, amp) => { const g = new T3.IcosahedronGeometry(1, det || 2), P = g.attributes.position, q = new V(); for (let i = 0; i < P.count; i++) { q.fromBufferAttribute(P, i).normalize(); const w = 1 + amp * (Math.sin(q.x * 3.1 + seed) * Math.cos(q.y * 2.7 + seed * 1.7) + 0.6 * Math.sin(q.z * 5.3 + seed * 2.3) * Math.cos(q.x * 4.1 + seed) + 0.35 * Math.sin((q.x + q.y + q.z) * 9 + seed)); P.setXYZ(i, q.x * w * sx, q.y * w * sy, q.z * w * sz); } g.computeVertexNormals(); return g; };
   // l'eau qui coule : une texture de filets clairs qui defile (materiau du jeu : elle suit la courbure du monde)
-  function waterTex(fall) { const c = document.createElement('canvas'); c.width = 64; c.height = 256; const x = c.getContext('2d'); x.fillStyle = fall ? '#cfe8f2' : '#3a8ab0'; x.fillRect(0, 0, 64, 256);
-    for (let k = 0; k < (fall ? 70 : 40); k++) { x.fillStyle = fall ? (Math.random() < 0.5 ? 'rgba(255,255,255,0.9)' : 'rgba(120,180,210,0.6)') : (Math.random() < 0.5 ? 'rgba(170,225,245,0.55)' : 'rgba(20,80,120,0.4)'); const w = fall ? rr(2, 6) : rr(4, 16), h = fall ? rr(30, 120) : rr(3, 8); x.fillRect(rr(0, 64), rr(0, 256), w, h); }
-    const t = new T3.CanvasTexture(c); t.wrapS = t.wrapT = T3.RepeatWrapping; if (T3.SRGBColorSpace) t.colorSpace = T3.SRGBColorSpace; return t; }
+  function waterTex(fall) { return EVO.waterTex(fall ? 2 : 3, fall ? 5 : 1); }   // v457 : la meme eau que les niveaux 1 et 2 (texture et materiau de reference)
 
   // ============================== CONSTRUCTIONS (cuites en quelques maillages par couleur) ==============================
   const WOOD = '#5a3a24', PAPER = '#f2ead6', ROOF = '#3a3e4a', ROOF2 = '#2a2c36', RED = '#c8321e', GOLD = '#e8b84a', STONE = '#a8a294';
@@ -240,13 +238,13 @@
     scatter(ROCKS, 70, WT + 40, WM + 400, 40, 260, (p) => { const k = rr(1.6, 4); shad(p, k * 1.2); return { x: p.x, y: p.y, z: p.z, k }; });
     // L'EAU : la riviere de la gorge, la cascade (deux voiles qui defilent), le bassin, l'ecume
     { const T1 = waterTex(false), T2 = waterTex(true); L.wTex = [T1, T2]; const pos = [], uv = [], idx = []; let n = 0;
-      for (let w = WG; w <= 3690; w += 6) { const pu = pathU(w), y = PA.O.y + baseW(w) - 1.2; for (const d of [-13, 13]) { const p = atUW(pu + d, w); pos.push(p.x, y, p.z); uv.push(d > 0 ? 1 : 0, w / 40); } if (n) { const a = (n - 1) * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); } n++; }
+      for (let w = WG; w <= 3690; w += 6) { const pu = pathU(w), y = PA.O.y + baseW(w) - 1.2; for (const d of [-13, 13]) { const p = atUW(pu + d, w); pos.push(p.x, y, p.z); uv.push(d > 0 ? 1 : 0, w / 12); } if (n) { const a = (n - 1) * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); } n++; }
       const rg = new T3.BufferGeometry(); rg.setAttribute('position', new T3.Float32BufferAttribute(pos, 3)); rg.setAttribute('uv', new T3.Float32BufferAttribute(uv, 2)); rg.setIndex(idx); rg.computeVertexNormals();
-      const rm = new T3.Mesh(rg, new T3.MeshBasicMaterial({ map: T1, side: T3.DoubleSide })); rm.frustumCulled = false; grp.add(rm);
+      const rm = new T3.Mesh(rg, EVO.waterMat(T1)); rm.frustumCulled = false; grp.add(rm);
       // la cascade : un voile de 160 m sur la falaise, un second plus clair devant, un peu decale
       const wf = 3700, pu = pathU(wf), y0 = PA.O.y + 58, y1 = PA.O.y + 222;
-      for (const [dw, op, wid, tex] of [[0, 1, 44, T2], [-3, 0.55, 36, T2]]) { const g2 = new T3.PlaneGeometry(wid, y1 - y0, 6, 24), m2 = new T3.Mesh(g2, new T3.MeshBasicMaterial({ map: tex, transparent: op < 1, opacity: op, side: T3.DoubleSide, depthWrite: op >= 1 })); m2.position.copy(atUW(pu, wf + dw - 4)).setY((y0 + y1) / 2); m2.rotation.y = yawW(wf); grp.add(m2); }
-      const pool = new T3.Mesh(new T3.CircleGeometry(30, 32), new T3.MeshBasicMaterial({ map: T1 })); pool.rotation.x = -Math.PI / 2; pool.position.copy(atUW(pu, wf - 22)).setY(PA.O.y + 58.4); grp.add(pool);
+      for (const [dw, op, wid, tex] of [[0, 1, 44, T2], [-3, 0.55, 36, T2]]) { const g2 = new T3.PlaneGeometry(wid, y1 - y0, 6, 24), m2 = new T3.Mesh(g2, EVO.waterMat(tex, { opacity: op < 1 ? 0.45 : 0.7, color: '#f4fbff' })); m2.position.copy(atUW(pu, wf + dw - 4)).setY((y0 + y1) / 2); m2.rotation.y = yawW(wf); grp.add(m2); }
+      const pool = new T3.Mesh(new T3.CircleGeometry(30, 32), EVO.waterMat(T1)); pool.rotation.x = -Math.PI / 2; pool.position.copy(atUW(pu, wf - 22)).setY(PA.O.y + 58.4); grp.add(pool);
       L.foamAt = atUW(pu, wf - 8).setY(PA.O.y + 60); L.fallTop = atUW(pu, wf).setY(y1); }
     // les nuages de brume (gorge, plateau) et la mer de nuages sous le ciel de fete
     { const X = puffTex(), M = cloudMat(X), P = [];
@@ -274,7 +272,7 @@
       im.frustumCulled = false; grp.add(im); }
     // LE RUISSEAU des cerisiers et ses PONTS ROUGES en arc
     { const pos = [], uv = [], idx = []; let n = 0; for (let w = WC - 20; w <= WG + 20; w += 6) { const u0 = pathU(w) + streamD(w), y = PA.O.y + H(u0, w) + 0.7; for (const dd of [-4.2, 4.2]) { const p = atUW(u0 + dd, w); pos.push(p.x, y, p.z); uv.push(dd > 0 ? 1 : 0, w / 30); } if (n) { const a = (n - 1) * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); } n++; }
-      const geo = new T3.BufferGeometry(); geo.setAttribute('position', new T3.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new T3.Float32BufferAttribute(uv, 2)); geo.setIndex(idx); const sm = new T3.Mesh(geo, new T3.MeshBasicMaterial({ map: L.wTex[0], side: T3.DoubleSide })); sm.frustumCulled = false; grp.add(sm);
+      const geo = new T3.BufferGeometry(); geo.setAttribute('position', new T3.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new T3.Float32BufferAttribute(uv, 2)); geo.setIndex(idx); const sm = new T3.Mesh(geo, EVO.waterMat(L.wTex[0])); sm.frustumCulled = false; grp.add(sm);
       for (const w of [1880, 2240, 2620]) { const u0 = pathU(w) + streamD(w), p = atUW(u0, w), br = new T3.Group(); br.position.copy(p).setY(p.y + 0.4); br.rotation.y = yawW(w) + Math.PI / 2; grp.add(br);
         const arc = new T3.Mesh(new T3.TorusGeometry(7, 0.55, 8, 24, Math.PI), lam(RED)); br.add(arc); for (const z of [-1.4, 1.4]) { const r2 = new T3.Mesh(new T3.TorusGeometry(7.9, 0.16, 6, 24, Math.PI), lam(RED)); r2.position.set(0, 0.2, z); br.add(r2); for (let k = 1; k < 8; k++) { const a = k / 8 * Math.PI, pst = new T3.Mesh(new T3.BoxGeometry(0.18, 1.1, 0.18), lam(RED)); pst.position.set(Math.cos(a) * 7.5, Math.sin(a) * 7.5 + 0.4, z); br.add(pst); } }
         for (let k = 0; k <= 12; k++) { const a = k / 12 * Math.PI, pl = new T3.Mesh(new T3.BoxGeometry(1.5, 0.22, 2.8), lam('#6a4a2c')); pl.position.set(Math.cos(a) * 7.05, Math.sin(a) * 7.05 + 0.5, 0); pl.rotation.z = a - Math.PI / 2; br.add(pl); }
@@ -288,7 +286,7 @@
       const st = bakeBox(P2); st.position.copy(p).setY(p.y - 0.2); st.rotation.y = yawW(w); grp.add(st); shad(p, 30); }
     for (const [w, du, n] of [[3990, 120, 5], [4820, -130, 5], [4450, -210, 3]]) { const u = pathU(w) + du, p = atUW(u, w), pg = pagoda(n, 10, 5.5); pg.position.copy(p); pg.rotation.y = yawW(w); grp.add(pg); shad(p, 10); }
     // LA GORGE : de petites cascades qui tombent des parois
-    for (const [w, sd] of [[3020, 1], [3150, -1], [3300, 1], [3470, -1]]) { const u = pathU(w) + sd * 44, top = PA.O.y + H(pathU(w) + sd * 70, w) - 6, bot = PA.O.y + baseW(w), m2 = new T3.Mesh(new T3.PlaneGeometry(6, top - bot), new T3.MeshBasicMaterial({ map: L.wTex[1], transparent: true, opacity: 0.85, side: T3.DoubleSide, depthWrite: false }));
+    for (const [w, sd] of [[3020, 1], [3150, -1], [3300, 1], [3470, -1]]) { const u = pathU(w) + sd * 44, top = PA.O.y + H(pathU(w) + sd * 70, w) - 6, bot = PA.O.y + baseW(w), m2 = new T3.Mesh(new T3.PlaneGeometry(6, top - bot), EVO.waterMat(L.wTex[1], { opacity: 0.7, color: '#f4fbff' }));
       m2.position.copy(atUW(u, w)).setY((top + bot) / 2); m2.rotation.y = yawW(w) + Math.PI / 2; grp.add(m2); }
     plants(grp);
   }

@@ -14,7 +14,7 @@
     2: [[0, 0], [60, 0.512], [80, 0.699], [108, 1]],   // niveaux 2 et 3 : physique du niveau 1, le carburant n'existe qu'a partir du REACTEUR (fusee 10)
     3: [[0, 0], [60, 0.775], [78, 1]],
     4: [[0, 0], [15, 0.183], [25, 0.294], [35, 0.357], [50, 0.634], [70, 0.776], [89, 1]],
-    5: [[0, 0], [15, 0.368], [25, 0.651], [35, 0.713], [40, 0.792], [45, 1]],
+    5: [[0, 0], [56, 1]],   // v457 : le carburant du niveau 5 s'use a vitesse constante par metre (EVO.FUEL5_PER_M) : la courbe est une droite
     6: [[0, 0], [20, 0.184], [35, 0.411], [50, 0.696], [66, 1]],
     7: [[0, 0], [20, 0.264], [35, 0.548], [50, 0.734], [71.5, 1]],
     8: [[0, 0], [20, 0.239], [35, 0.415], [50, 0.652], [70, 0.887], [80, 1]],
@@ -31,4 +31,12 @@
   // niveaux 4 a 8 : un metre rapporte autant qu'au niveau 1 (avant : 0,12 a 0,37 x, voire x0,45 en plus, pour compenser le carburant trop genereux)
   { const _dp = EVO.distPay; EVO.distPay = (g, dist) => (EVO.stage(g) >= 4 ? 1 : _dp ? _dp(g, dist) : 1); }
   for (const st of [4, 5, 6, 7, 8]) { const k = 'fuel' + st; if (EVO[k]) EVO[k] = (rk, la) => EVO.ecoFuel(st, rk, la); }
+})();
+
+// v457 : L'EAU DE REFERENCE (celle des niveaux 1 et 2 : texture « water » du jeu + materiau translucide, traversable : aucune collision) pour les niveaux 5 a 8
+(function () {
+  const EVO = CC.EVO; if (!EVO) return; const T3 = THREE;
+  EVO.waterTex = (rx, ry) => { const b = CC.Textures && CC.Textures.get && CC.Textures.get('water'); if (!b) { const c = document.createElement('canvas'); c.width = c.height = 4; return new T3.CanvasTexture(c); }
+    const t = b.clone(); t.wrapS = t.wrapT = T3.RepeatWrapping; t.repeat.set(rx || 1, ry || 1); t.needsUpdate = true; return t; };
+  EVO.waterMat = (map, o) => { o = o || {}; return new T3.MeshLambertMaterial({ map, color: o.color || '#ffffff', emissive: '#2a8aa8', emissiveIntensity: 0.75, transparent: true, opacity: o.opacity || 0.55, depthWrite: false, side: T3.DoubleSide }); };
 })();

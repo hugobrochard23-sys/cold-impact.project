@@ -21,7 +21,7 @@
   // ============================== LA FUSEE JOUET, le carburant, les pieces ==============================
   for (let i = 0; i < 4; i++) CC.Skins.byId['evoJ' + i] = { id: 'evoJ' + i, name: 'evoJ' + i, short: 'evoJ' + i, tier: 'base', price: 0, tierLabel: '', c: { body: '#f4f2ec', nose: '#ff7a1a', tip: '#f2c41a', band: '#1e2026', fin: '#d8302a', nozzle: '#3a3a3a' }, flame: ['#cfeaff', '#ffc04a', '#ff9a3a', '#ffe08a'][i], build: 'jouet', stage: i, dims: { r: 0.1, len: 1, noseLen: 0.3, noseR: 0.02, fins: 0, finH: 0.2, finW: 0.02, finPos: -0.33, scale: 1 }, parts: [] };
   { const _ob = EVO.ownBody; EVO.ownBody = () => _ob() || isS7(); }
-  { const _as = EVO.applySkin; EVO.applySkin = (g) => { if (!isS7()) return _as(g); const r = EVO.rocket(EVO.save(g).rk); g.rocket.setSkin(CC.Skins.get('evoJ' + r.tier)); EVO.attachParts(g); }; }
+  { const _as = EVO.applySkin; EVO.applySkin = (g) => { if (!isS7()) return _as(g); const r = EVO.rocket(EVO.save(g).rk); g.rocket.setSkin(CC.Skins.get('evoJ' + r.tier)); EVO.attachParts(g); EVO.dimRocket(g); }; }
   { const RK7 = ['BOUTEILLE A EAU', 'FUSEE EN CARTON', 'FUSEE TELECOMMANDEE', 'FUSEE EN FER BLANC'], _rk = EVO.rocket; EVO.rocket = (n) => { const r = _rk(n); if (isS7()) r.name = RK7[r.tier]; return r; }; }
   // la bouteille a eau se vide dans la chambre, chaque palier donne un gros bond (la fusee en fer blanc finit le niveau) ; les boucles et les anneaux rechargent un peu
   EVO.fuel7 = (rk, la) => 28 + 1.6 * rk + 1.2 * la + [0, 16, 48, 115][Math.min(3, Math.floor(rk / 5))];
@@ -125,9 +125,7 @@
   let DOT = null; const dotTex = () => { if (DOT) return DOT; const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d'), gr = x.createRadialGradient(16, 16, 0, 16, 16, 15); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.5, 'rgba(255,255,255,0.6)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(0, 0, 32, 32); DOT = new T3.CanvasTexture(c); return DOT; };
   let SHT = null; const shadowTex = () => { if (SHT) return SHT; const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), gr = x.createRadialGradient(32, 32, 4, 32, 32, 31); gr.addColorStop(0, 'rgba(0,0,0,0.55)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = gr; x.fillRect(0, 0, 64, 64); SHT = new T3.CanvasTexture(c); return SHT; };
   const lumpGeo = (sx, sy, sz, seed, det, amp) => { const g = new T3.IcosahedronGeometry(1, det || 2), P = g.attributes.position, q = new V(); for (let i = 0; i < P.count; i++) { q.fromBufferAttribute(P, i).normalize(); const w = 1 + amp * (Math.sin(q.x * 3.1 + seed) * Math.cos(q.y * 2.7 + seed * 1.7) + 0.6 * Math.sin(q.z * 5.3 + seed * 2.3) * Math.cos(q.x * 4.1 + seed) + 0.35 * Math.sin((q.x + q.y + q.z) * 9 + seed)); P.setXYZ(i, q.x * w * sx, q.y * w * sy, q.z * w * sz); } g.computeVertexNormals(); return g; };
-  function waterTex() { const c = document.createElement('canvas'); c.width = 64; c.height = 256; const x = c.getContext('2d'); x.fillStyle = '#cfe8f2'; x.fillRect(0, 0, 64, 256);
-    for (let k = 0; k < 70; k++) { x.fillStyle = Math.random() < 0.5 ? 'rgba(255,255,255,0.9)' : 'rgba(120,180,210,0.6)'; x.fillRect(rr(0, 64), rr(0, 256), rr(2, 6), rr(30, 120)); }
-    const t = new T3.CanvasTexture(c); t.wrapS = t.wrapT = T3.RepeatWrapping; if (T3.SRGBColorSpace) t.colorSpace = T3.SRGBColorSpace; return t; }
+  function waterTex() { return EVO.waterTex(2, 3); }   // v457 : la meme eau que les niveaux 1 et 2
   const TOYC = ['#e8302a', '#2a6ad8', '#f2c41a', '#2a9a4a', '#ff7a1a', '#9a4ad8', '#f4f2ec'];
   const tc = () => TOYC[Math.floor(Math.random() * TOYC.length)];
 
@@ -427,7 +425,7 @@
       const topY = kind === 'tartine' ? 26 : 34;
       OB.push({ s, th: 13, kind, upd: (t) => { mv.position.y = b + boxH - (kind === 'tartine' ? 26 : 36) + ext(t); }, hit: (x, y, t) => { if (Math.abs(x - px) < half + RKF && y < b + boxH + RKF) return true; const y1 = b + boxH - (kind === 'tartine' ? 26 : 36) + ext(t) + topY; return Math.abs(x - px) < half * (kind === 'tartine' ? 0.75 : 0.55) + RKF && y < y1 + RKF; } }); };
     // UN JET D'ARROSAGE qui jaillit de l'herbe en rythme
-    L.jets = []; const jet = (w, x, per, ph) => { const s = sAt(w), h = hold(s), G = ground(s, x), b = G.gy - G.F.p.y, top = 90, m = new T3.Mesh(new T3.CylinderGeometry(3, 4.2, 1, 14, 6, true), new T3.MeshBasicMaterial({ map: L.wTex, transparent: true, opacity: 0.9, side: T3.DoubleSide, depthWrite: false }));
+    L.jets = []; const jet = (w, x, per, ph) => { const s = sAt(w), h = hold(s), G = ground(s, x), b = G.gy - G.F.p.y, top = 90, m = new T3.Mesh(new T3.CylinderGeometry(3, 4.2, 1, 14, 6, true), EVO.waterMat(L.wTex, { opacity: 0.7, color: '#f4fbff' }));
       m.position.set(x, b, 0); h.add(m); const nz = new T3.Mesh(new T3.CylinderGeometry(3, 4, 4, 12), lam('#2a9a4a')); nz.position.set(x, b + 1.5, 0); h.add(nz); const ring = new T3.Mesh(new T3.TorusGeometry(6, 0.8, 6, 20), M.frame); ring.rotation.x = Math.PI / 2; ring.position.set(x, b + 0.8, 0); h.add(ring); shad(new V(G.p.x, G.gy, G.p.z), 5);
       const phase = (t) => (((t + ph) / per) % 1 + 1) % 1; const J = { s, x, b, top, m, phase, last: -1 }; L.jets.push(J);
       OB.push({ s, th: 4.5, kind: 'jet', hit: (px, py, t) => { const f = phase(t); return f > 0.57 && f < 0.93 && Math.abs(px - x) < 3.6 + RKF && py < top; } }); };
@@ -694,7 +692,7 @@
     g.scene.fog.color.copy(M.fog); g.scene.fog.near = M.near; g.scene.fog.far = M.far;
     if (g.fogBase) { g.fogBase.near = M.near; g.fogBase.far = M.far; g.fogBase.color.copy(M.fog); }
     g.renderer.setClearColor(M.fog); if (g.stars) g.stars.visible = false; g.nightK = 0; const out0 = w > WF - 40;
-    if (g.postParams) { g.postParams.bloomStrength = out0 ? 0.2 : 0.1; g.postParams.bloomThreshold = 0.9; g.postParams.vignette = 0.26; g.postParams.saturation = 1.12; g.postParams.contrast = 1.04; }
+    if (g.postParams) { g.postParams.bloomStrength = out0 ? 0.2 : 0.1; g.postParams.bloomThreshold = 0.9; g.postParams.vignette = 0.26; g.postParams.saturation = 1.42; g.postParams.contrast = 1.1; }   // v457 : couleurs ravivees (1,12 -> 1,42)
     const out = w > WF - 40; g.ambient.intensity = (out ? 0.3 : 0.24) * M.li + (out ? 0.08 : 0.05); g.sun.intensity = (out ? 0.92 : 0.68) * M.li;   /* v453 : plus de relief dans la maison (moins plat) */ g.sun.color.set(out ? '#fffaf0' : w > WJ && w < WCO ? '#ffd8a8' : '#fff0dc');
   };
   const _tk = EVO.tick;
@@ -708,7 +706,7 @@
     for (const o of g.scene.children) if (o.name === 'level') o.visible = false; if (g.pad && g.pad.evoL) g.pad.evoL.visible = false; if (g.pad && g.pad.hangar) g.pad.hangar.visible = false;
     if (L.started && !L.boomed) { L.boomed = 1; g.audio.play('boom'); g.flash = 0.25; g.flashColor = '#fff4d8'; if (CC.L1) CC.L1.msg(g, 'DECOLLAGE !', 1.6, '#ffd27a'); }
     animate(g, dt);
-    if (L.wTex) L.wTex.offset.y += dt * 1.6;
+    if (L.wTex) L.wTex.offset.y += dt * 0.6;
     const out = w > WF - 40;
     if (L.cloudIM) L.cloudIM.visible = out;
     if (L.sky) { L.sky.position.copy(cam.position); if (L.sun) { L.sun.visible = out; L.sun.position.copy(_b.copy(PA.F0).multiplyScalar(0.7).addScaledVector(PA.R0, 0.4).setY(0.55).normalize()).multiplyScalar(2800); } }

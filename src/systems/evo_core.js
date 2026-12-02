@@ -20,7 +20,7 @@
   (EVO.terrain = EVO.terrain || []).push((g, x, z) => { if (!isS5() || !L || !L.started || L.gy === undefined || !(L.s > 1060)) return null; if (L.s >= L.holeS + 12) return L.PA.fr(L.s).p.y - 24; if (L.slit && L.slit.hole(x, z)) return null; return L.gy; });   // sol du niveau 5 pour l'ombre de la fusee (meme ombre que les autres niveaux)
   for (let i = 0; i < 4; i++) CC.Skins.byId['evoD' + i] = { id: 'evoD' + i, name: 'evoD' + i, short: 'evoD' + i, tier: 'base', price: 0, tierLabel: '', c: { body: '#8a9098', nose: '#c8ccd2', tip: '#e8b020', band: '#1c1f24', fin: '#1c1f24', nozzle: '#4a4f58' }, flame: ['#ffd27a', '#ffc23a', '#ff8a3a', '#7af0ff'][i], build: 'drill', stage: i, dims: { r: 0.1, len: 1, noseLen: 0.3, noseR: 0.02, fins: 0, finH: 0.2, finW: 0.02, finPos: -0.33, scale: 1 }, parts: [] };
   { const _ob = EVO.ownBody; EVO.ownBody = () => _ob() || isS5(); }
-  { const _as = EVO.applySkin; EVO.applySkin = (g) => { if (!isS5()) return _as(g); const r = EVO.rocket(EVO.save(g).rk); g.rocket.setSkin(CC.Skins.get('evoD' + r.tier)); EVO.attachParts(g); }; }
+  { const _as = EVO.applySkin; EVO.applySkin = (g) => { if (!isS5()) return _as(g); const r = EVO.rocket(EVO.save(g).rk); g.rocket.setSkin(CC.Skins.get('evoD' + r.tier)); EVO.attachParts(g); EVO.dimRocket(g); }; }
   { const RK5 = ['POINTE DE FORAGE', 'FOREUSE A VIS', 'TORPILLE THERMIQUE', 'FOREUSE A PLASMA'], _rk = EVO.rocket; EVO.rocket = (n) => { const r = _rk(n); if (isS5()) r.name = RK5[r.tier]; return r; }; }
   // meme courbe que le niveau 4 (v422) : la pointe de depart s'eteint pendant le plongeon, chaque palier donne un gros bond
   EVO.fuel5 = (rk, la) => 32 + 2 * rk + 1.2 * la + [0, 6, 18, 45][Math.min(3, Math.floor(rk / 5))];
@@ -366,7 +366,7 @@
   function obstacles(g, PA, grp) {
     const OB = L.O = [], M = { dark: lam('#2a2e36'), white: lam('#eef0f2'), red: lam('#e8322a', { emissive: '#5a0a06' }), cable: lam('#1c1e22'), ball: bas('#ff7a2a', { fog: false }), steel: lam('#9aa2ac', { emissive: '#1a1c20' }),
       rock: new T3.MeshLambertMaterial({ color: '#2e2622', emissive: '#120604', side: T3.DoubleSide }), root: new T3.MeshLambertMaterial({ color: '#4a3220', emissive: '#100804', flatShading: true }), wood: lam('#7a5a32', { emissive: '#1a1006' }),
-      water: new T3.MeshBasicMaterial({ color: '#3aa8ff', transparent: true, opacity: 0.35, side: T3.DoubleSide, depthWrite: false, fog: false }),
+      water: EVO.waterMat(EVO.waterTex(10, 10), { opacity: 0.5 }),   // v457 : meme eau que les niveaux 1 et 2
       steam: [bas('#ffffff', { fog: false, transparent: true, opacity: 0.8 }), bas('#dfe8ff', { fog: false, transparent: true, opacity: 0.3, blending: T3.AdditiveBlending, depthWrite: false })], vein: bas('#ffa030', { fog: false, side: T3.DoubleSide }), lava: [bas('#ffb03a', { fog: false }), bas('#ff5a10', { fog: false, transparent: true, opacity: 0.35, blending: T3.AdditiveBlending, depthWrite: false })] };
     const hold = (s) => holder(PA, s > 2600 ? L.deepG : grp, s), holdL = (s) => holder(PA, L.landG, s), gyAt = (s) => { const F = PA.fr(s); return (L.gy - F.p.y) / Math.max(0.3, F.u.y); }, atDepth = (d) => PA.sBelow(L.gy - d, L.holeS);
     // BARRE qui balaie (jets de magma) : h = monte et descend, v = gauche droite
@@ -642,7 +642,7 @@
     const s0 = L.s, zi = zoneAt(L.s), Z = ZN[zi], boostZ = /boost/.test(Z[5]);
     if (zi !== L.zi) { L.zi = zi; if (CC.L1) CC.L1.msg(g, Z[3] + (boostZ ? ' !' : ''), 2.2, Z[4]); if (boostZ) { g.audio.play('boostOn'); g.audio.play('whoosh'); } else g.audio.play(Z[5] === 'open' || Z[5] === 'low' ? 'jetPass' : 'alarm'); }
     if (L.boostT > 0) L.boostT -= dt; if (L.inv > 0) L.inv -= dt;
-    if (!(boostZ || L.boostT > 0 || Z[5] === 'fall' || Z[5] === 'shaft')) this.fuel = Math.max(0, this.fuel - dt * (L.K || 1));   // en chute libre et en plongeant dans la faille, la gravite travaille : pas de carburant brule
+    this.fuel = Math.max(0, this.fuel - L.v * dt * (CC.EVO.FUEL5_PER_M || 64) / (PA.len || 6100));   // v457 : le carburant s'use A LA MEME VITESSE PAR METRE partout (avant : rien dans les zones d'acceleration / de chute / de faille, et beaucoup trop dans les veines ralenties)
     const dry = this.fuel <= 0;
     if (dry && !L.dry) { L.dry = 1; if (CC.L1) CC.L1.msg(g, 'PLUS DE CARBURANT !', 2, '#ff6a5a'); g.audio.play('warnFuel'); } if (!dry) L.dry = 0;
     const vMax0 = L.boostT > 0 ? 106 : boostZ ? 92 : Z[5] === 'fall' ? 76 : 60; let vMax = Math.max(vMax0, Math.min(vMax0 * (L.K || 1), CC.EVO.curveCap ? CC.EVO.curveCap(L.PA, L.s) : 1e9)); if (L.veinA && L.s > L.veinA && L.s < L.veinB) vMax = Math.min(vMax, 56);   /* v454 : dans les veines qui tournent, on ralentit (56 m/s, plus de rafale apres chaque veine forée) */   // v449 : la vitesse monte avec la fusee   // en chute libre, on tombe vite

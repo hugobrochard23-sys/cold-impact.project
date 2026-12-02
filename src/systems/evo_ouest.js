@@ -20,7 +20,7 @@
   // ============================== LA FUSEE DU FAR WEST, le carburant, les pieces ==============================
   for (let i = 0; i < 4; i++) CC.Skins.byId['evoO' + i] = { id: 'evoO' + i, name: 'evoO' + i, short: 'evoO' + i, tier: 'base', price: 0, tierLabel: '', c: { body: '#a8723a', nose: '#c8302a', tip: '#f2c41a', band: '#3a3a40', fin: '#7a4e26', nozzle: '#3a3a3a' }, flame: ['#ffb04a', '#ffc04a', '#ff9a3a', '#ffe08a'][i], build: 'ouest', stage: i, dims: { r: 0.1, len: 1, noseLen: 0.3, noseR: 0.02, fins: 0, finH: 0.2, finW: 0.02, finPos: -0.33, scale: 1 }, parts: [] };
   { const _ob = EVO.ownBody; EVO.ownBody = () => _ob() || isS8(); }
-  { const _as = EVO.applySkin; EVO.applySkin = (g) => { if (!isS8()) return _as(g); const r = EVO.rocket(EVO.save(g).rk); g.rocket.setSkin(CC.Skins.get('evoO' + r.tier)); EVO.attachParts(g); }; }
+  { const _as = EVO.applySkin; EVO.applySkin = (g) => { if (!isS8()) return _as(g); const r = EVO.rocket(EVO.save(g).rk); g.rocket.setSkin(CC.Skins.get('evoO' + r.tier)); EVO.attachParts(g); EVO.dimRocket(g); g.rocket.mesh.traverse((o) => { const ms = Array.isArray(o.material) ? o.material : (o.material ? [o.material] : []); for (const m of ms) { if (!m.color || m.isMeshBasicMaterial || m.userData.dim8) continue; m.userData.dim8 = 1; m.color.multiplyScalar(0.8); } }); }; }   // v457 : le soleil du desert delave la fusee : un peu plus sombre
   { const RK8 = ['TONNEAU DE DYNAMITE', 'FUSEE DILIGENCE', 'LOCOMOTIVE-FUSEE', 'FUSEE DU CHERCHEUR D OR'], _rk = EVO.rocket; EVO.rocket = (n) => { const r = _rk(n); if (isS8()) r.name = RK8[r.tier]; return r; }; }
   EVO.fuel8 = (rk, la) => 28 + 1.6 * rk + 1.2 * la + [0, 16, 48, 115][Math.min(3, Math.floor(rk / 5))];
   { const _ol = EVO.onLaunch; EVO.onLaunch = (g) => { _ol(g); if (!isS8() || (g.evo && g.evo.preview)) return; const S = EVO.save(g), rk = g.rocket, f = EVO.fuel8(S.rk || 0, S.la || 0); rk.fuelMax = f * 1.15; rk.fuel = (g.evoAimLast && g.evoAimLast.zone === 'gold') ? f * 1.15 : f; }; }
@@ -128,9 +128,7 @@
   let DOT = null; const dotTex = () => { if (DOT) return DOT; const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d'), gr = x.createRadialGradient(16, 16, 0, 16, 16, 15); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.5, 'rgba(255,255,255,0.6)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(0, 0, 32, 32); DOT = new T3.CanvasTexture(c); return DOT; };
   let SHT = null; const shadowTex = () => { if (SHT) return SHT; const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), gr = x.createRadialGradient(32, 32, 4, 32, 32, 31); gr.addColorStop(0, 'rgba(0,0,0,0.55)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = gr; x.fillRect(0, 0, 64, 64); SHT = new T3.CanvasTexture(c); return SHT; };
   const lumpGeo = (sx, sy, sz, seed, det, amp) => { const g = new T3.IcosahedronGeometry(1, det || 2), P = g.attributes.position, q = new V(); for (let i = 0; i < P.count; i++) { q.fromBufferAttribute(P, i).normalize(); const w = 1 + amp * (Math.sin(q.x * 3.1 + seed) * Math.cos(q.y * 2.7 + seed * 1.7) + 0.6 * Math.sin(q.z * 5.3 + seed * 2.3) * Math.cos(q.x * 4.1 + seed) + 0.35 * Math.sin((q.x + q.y + q.z) * 9 + seed)); P.setXYZ(i, q.x * w * sx, q.y * w * sy, q.z * w * sz); } g.computeVertexNormals(); return g; };
-  function waterTex() { const c = document.createElement('canvas'); c.width = 64; c.height = 256; const x = c.getContext('2d'); x.fillStyle = '#d8eef6'; x.fillRect(0, 0, 64, 256);
-    for (let k = 0; k < 70; k++) { x.fillStyle = Math.random() < 0.5 ? 'rgba(255,255,255,0.9)' : 'rgba(120,180,210,0.6)'; x.fillRect(rr(0, 64), rr(0, 256), rr(2, 6), rr(30, 120)); }
-    const t = new T3.CanvasTexture(c); t.wrapS = t.wrapT = T3.RepeatWrapping; if (T3.SRGBColorSpace) t.colorSpace = T3.SRGBColorSpace; return t; }
+  function waterTex() { return EVO.waterTex(2, 4); }   // v457 : la meme eau que les niveaux 1 et 2
   let PUF = null; const puffTex = () => { if (PUF) return PUF; const c = document.createElement('canvas'); c.width = c.height = 128; const px = c.getContext('2d'); for (let k = 0; k < 9; k++) { const cx = 64 + (Math.random() - 0.5) * 60, cy = 70 + (Math.random() - 0.5) * 34, r = 22 + Math.random() * 18, gr = px.createRadialGradient(cx, cy, 0, cx, cy, r); gr.addColorStop(0, 'rgba(255,255,255,0.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); px.fillStyle = gr; px.fillRect(0, 0, 128, 128); } PUF = new T3.CanvasTexture(c); return PUF; };
   const cloudMat = (tex) => new T3.ShaderMaterial({ uniforms: { uMap: { value: tex }, uOp: { value: 0.7 }, uFar: { value: 5000 }, uC: { value: new T3.Color('#fff4e8') } },
     vertexShader: 'varying vec2 vUv; varying float vD; void main(){ vUv = uv; vec4 c = modelViewMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0); float sc = length(instanceMatrix[0].xyz); c.xy += position.xy * sc; vD = -c.z; gl_Position = projectionMatrix * c; }',
@@ -216,7 +214,7 @@
     // LE GRAND CANYON : la cascade (au bord d'une paroi), des cheminees de fee au pied des parois
     L.wTex = waterTex();
     for (const [w, sd] of [[1800, -1], [5700, 1]]) { const hb = hwB(w), u = pathU(w) + sd * (hb + 6), top = at(pathU(w) + sd * (hb + 60), w), fl = floorW(w), hh = top - fl;
-      const m = new T3.Mesh(new T3.PlaneGeometry(16, hh, 1, 8), new T3.MeshBasicMaterial({ map: L.wTex, transparent: true, opacity: 0.85, depthWrite: false, side: T3.DoubleSide })); m.position.set(u, fl + hh / 2, -w); m.rotation.y = Math.PI / 2; HG.add(m); (L.falls = L.falls || []).push({ p: new V(u, fl + 2, -w), w }); }
+      const m = new T3.Mesh(new T3.PlaneGeometry(16, hh, 1, 8), EVO.waterMat(L.wTex, { opacity: 0.7, color: '#f4fbff' })); m.position.set(u, fl + hh / 2, -w); m.rotation.y = Math.PI / 2; HG.add(m); (L.falls = L.falls || []).push({ p: new V(u, fl + 2, -w), w }); }
     for (let k = 0; k < 60; k++) { const w = rr(480, WF1), sd = Math.random() < 0.5 ? -1 : 1, hb = hwB(w), u = pathU(w) + sd * rr(hb * 0.55, hb - 4); if (near(u, w, 40)) continue; const h = at(u, w); const hh = rr(18, 55); hoodoo(PC, u, h, -w, hh, k); shUW(u, w, hh * 0.2); }
     // LA VALLEE : des forets de cheminees de fee (pres du chemin pour sentir la vitesse, et au loin), des chariots, des eoliennes
     for (let k = 0; k < 140; k++) { const w = rr(WV0 + 40, WV1 - 20), sd = Math.random() < 0.5 ? -1 : 1, u = pathU(w) + sd * (Math.random() < 0.4 ? rr(45, 140) : rr(140, 600)); const h = at(u, w), hh = rr(25, 110); hoodoo(PC, u, h, -w, hh, k + 300); shUW(u, w, hh * 0.18); }
@@ -568,7 +566,7 @@
     g.scene.fog.color.copy(M.fog); g.scene.fog.near = M.near; g.scene.fog.far = M.far;
     if (g.fogBase) { g.fogBase.near = M.near; g.fogBase.far = M.far; g.fogBase.color.copy(M.fog); }
     g.renderer.setClearColor(M.fog); if (g.stars) g.stars.visible = false; g.nightK = 0;
-    if (g.postParams) { g.postParams.bloomStrength = mine ? 0.35 : 0.22; g.postParams.bloomThreshold = 0.85; g.postParams.vignette = mine ? 0.4 : 0.26; g.postParams.saturation = 1.14; g.postParams.contrast = 1.06; }
+    if (g.postParams) { g.postParams.bloomStrength = mine ? 0.35 : 0.22; g.postParams.bloomThreshold = mine ? 0.85 : 0.94; g.postParams.vignette = mine ? 0.4 : 0.26; g.postParams.saturation = 1.14; g.postParams.contrast = 1.06; }
     g.ambient.intensity = (mine ? 0.42 : 0.27) * M.li + (mine ? 0.08 : 0.05); g.sun.intensity = (mine ? 0.25 : 0.98) * M.li;   /* v453 : plus de contraste dehors (moins delave) */ g.sun.color.set(mine ? '#ffb060' : w > 6200 ? '#ffc89a' : w > 5300 ? '#ffe0b0' : '#fff4e0');
   };
   const _tk = EVO.tick;
@@ -582,7 +580,7 @@
     for (const o of g.scene.children) if (o.name === 'level') o.visible = false; if (g.pad && g.pad.evoL) g.pad.evoL.visible = false; if (g.pad && g.pad.hangar) g.pad.hangar.visible = false;
     if (L.started && !L.boomed) { L.boomed = 1; g.audio.play('boom'); g.flash = 0.25; g.flashColor = '#fff4d8'; if (CC.L1) CC.L1.msg(g, 'DECOLLAGE !', 1.6, '#ffd27a'); }
     animate(g, dt);
-    if (L.wTex) L.wTex.offset.y += dt * 1.6;
+    if (L.wTex) L.wTex.offset.y += dt * 0.6;
     if (L.falls) for (const f of L.falls) if (Math.abs(f.w - w) < 500 && Math.random() < dt * 5) g.effects.smokePuff(L.HG.localToWorld(f.p.clone()).add(new V(rr(-6, 6), 0, rr(-6, 6))), new V(rr(-3, 3), rr(2, 5), rr(-3, 3)), 6, 1.6);
     const mine = inMine(w);
     if (L.cloudIM) L.cloudIM.visible = !mine;

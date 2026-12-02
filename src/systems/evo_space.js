@@ -23,7 +23,7 @@
   EVO.isTube = () => isS4() || !!(EVO.isS5 && EVO.isS5()) || !!(EVO.isS6 && EVO.isS6()) || !!(EVO.isS7 && EVO.isS7()) || !!(EVO.isS8 && EVO.isS8());   // v423 : niveaux sur voie 3D (4 et 5) : panne = plus de carburant
   for (let i = 0; i < 4; i++) CC.Skins.byId['evoS' + i] = { id: 'evoS' + i, name: 'evoS' + i, short: 'evoS' + i, tier: 'base', price: 0, tierLabel: '', c: { body: '#f2f4f6', nose: '#1c1f24', tip: '#e8622a', band: '#e8622a', fin: '#1c1f24', nozzle: '#23262c' }, flame: ['#ffd27a', '#ffb84a', '#9fd8ff', '#7af0ff'][i], build: 'spatial', stage: i, dims: { r: 0.1, len: 1, noseLen: 0.3, noseR: 0.02, fins: 0, finH: 0.2, finW: 0.02, finPos: -0.33, scale: 1 }, parts: [] };
   { const _ob = EVO.ownBody; EVO.ownBody = () => _ob() || isS4(); }
-  { const _as = EVO.applySkin; EVO.applySkin = (g) => { if (!isS4()) return _as(g); const r = EVO.rocket(EVO.save(g).rk); g.rocket.setSkin(CC.Skins.get('evoS' + r.tier)); EVO.attachParts(g); }; }
+  { const _as = EVO.applySkin; EVO.applySkin = (g) => { if (!isS4()) return _as(g); const r = EVO.rocket(EVO.save(g).rk); g.rocket.setSkin(CC.Skins.get('evoS' + r.tier)); EVO.attachParts(g); EVO.dimRocket(g); }; }
   { const RK4 = ['SONDE', 'FUSEE A BOOSTERS', 'NAVETTE', 'VAISSEAU'], _rk = EVO.rocket; EVO.rocket = (n) => { const r = _rk(n); if (isS4()) r.name = RK4[r.tier]; return r; }; }
   // le carburant du niveau 4 : il grandit avec la fusee et le lanceur (plus de reservoir illimite)
   { const _ol = EVO.onLaunch; EVO.onLaunch = (g) => { _ol(g); if (!isS4() || (g.evo && g.evo.preview)) return; const S = EVO.save(g), rk = g.rocket, f = EVO.fuel4(S.rk || 0, S.la || 0); rk.fuelMax = f * 1.15; rk.fuel = (g.evoAimLast && g.evoAimLast.zone === 'gold') ? f * 1.15 : f; }; }
@@ -276,7 +276,7 @@
       const arms = new T3.Group(); st.add(arms); const cols = [];
       for (let k = 0; k < 2; k++) { const arm = new T3.Mesh(new T3.BoxGeometry(56, 3, 4), lam('#1e3a8a', { emissive: '#0a1a50' })); arm.rotation.z = k * Math.PI / 2; arms.add(arm); cols.push(EVO.colBox(arm, 56, 3, 4, 0, 0, 0)); }
       const hub = new T3.Mesh(new T3.CylinderGeometry(3.5, 3.5, 6, 16), lam('#e8b43a')); hub.rotation.x = Math.PI / 2; arms.add(hub); cols.push(EVO.colBox(hub, 7, 7, 6, 0, 0, 0));
-      EVO.addDyn(st, (t, dt) => { ring.rotation.z += 0.12 * dt; arms.rotation.z += 0.55 * dt; }, cols, { near: 1e5, span: 120 }); }
+      EVO.addDyn(st, (t, dt) => { ring.rotation.z += 0.12 * dt; arms.rotation.z += 0.28 * dt; }, cols, { near: 1e5, span: 120 }); }   // v457 : bras de la station 2 fois plus lents (passage a 2900 m trop dur)
   }
 
   // ============================== LE PROGRAMME DU NIVEAU : une zone = une couleur de tube et un genre d'epreuve ==============================
