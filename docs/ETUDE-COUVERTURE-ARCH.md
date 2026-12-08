@@ -24,7 +24,7 @@ Méthode : relecture complète du « Cahier des améliorations avant la vente »
 | 8 Mineurs | Fait / à vérifier | accord parental OK ; politique de confidentialité publique à vérifier |
 | Lien unique, guide iPhone | Fait | |
 | Hors connexion | **Absent** | le service worker met en cache l'interface, pas les données (planning, devoirs, carnet) |
-| Premier lancement (profil, objectifs, « ce qui pèse », waouh, offre) | **Absent** | seulement prénom + invité |
+| Premier lancement (profil, objectifs, « ce qui pèse », waouh, offre) | **Partiel** | bienvenue.html : questionnaire vocal/texte (prénom, classe, ce qui pèse, souffler, activités régulières → rythme), offre de bienvenue ensuite ; manque : photo d'emploi du temps dans le parcours (existe dans Aujourd'hui/Cours) |
 | Accueil adapté au profil, « prochaine action » | Fait | dashboard v137 + `today.js` |
 | Ada : personnalité, règles, mémoire | Fait | écran « Ce qu'Ada sait de moi » dans `talk.js` |
 | Ada : rendez-vous (matin, J-3, dimanche, 3 jours) | Fait (règles) | `ada-tick` sans IA ; **texte non personnalisé par l'IA** |
@@ -81,7 +81,7 @@ Gestes à préférer aux boutons : glisser vers la droite = « C'est fait », ve
 ## 5. Ordre proposé (par valeur de vente, sans bouton)
 
 1. **Paiement** (Stripe Checkout + portail + statut `plan` lu par `gate.ts`) et **offre au moment de la limite** (le message 429 devient la carte). Sans ça, aucun revenu.
-2. **Premier lancement** : 5 écrans, une question chacun (profil → objectif n°1 → « ce qui pèse » → emploi du temps par photo → planning « waouh »), puis l'offre. C'est ce qui fait décider un abonnement le premier jour.
+2. **Premier lancement** (questionnaire déjà présent ; v142 : activités → rythme, offre de bienvenue) : 5 écrans, une question chacun (profil → objectif n°1 → « ce qui pèse » → emploi du temps par photo → planning « waouh »), puis l'offre. C'est ce qui fait décider un abonnement le premier jour.
 3. **Rythmes** (section 3) + frise de charge + couleurs par catégorie. C'est le cœur de « toute la vie ».
 4. **Photo** : copie/bulletin, emploi du temps, cahier de textes (Gemini lit les images ; les 3 s'appuient sur la même carte de validation).
 5. **Sécurité des groupes** : signaler, bloquer, filtre pour les moins de 18 ans, avant d'inviter des inconnus.
